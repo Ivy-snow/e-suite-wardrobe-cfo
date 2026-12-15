@@ -1,0 +1,10 @@
+node_modules/
+.env*
+*.pem
+*.key
+*.log
+*.pfx
+*.sql
+*.zip
+storage/
+assets/generated/
