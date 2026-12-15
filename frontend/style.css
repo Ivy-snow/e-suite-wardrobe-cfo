@@ -309,7 +309,7 @@
 .lock-bar strong{color:#a03925}
 .favorite-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}.favorite-row #save-look{border-radius:22px;padding:8px 16px;font-size:13px}.favorite-row #look-status{margin:0;flex:1;font-size:12px}
 
-#studio #ai-explain,#studio .tryon-action,#studio .more-actions button:first-child,#item-form [hidden]{display:none!important}
+#studio #ai-explain,#item-form [hidden]{display:none!important}
 
 aside h1 span {
   font: italic 400 18px/1.2 Georgia, "Palatino Linotype", "Times New Roman", serif;

@@ -9,5 +9,8 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test"
+  },
+  "dependencies": {
+    "pngjs": "7.0.0"
   }
 }

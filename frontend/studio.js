@@ -31,7 +31,7 @@ const cityField = cityInput.closest('.city-field'); const cityLabel = cityInput.
 cityLabel.textContent = '出行城市 · 气候上下文'; cityInput.type = 'hidden';
 cityField.append(provinceSelect, citySelect, cityInput);
 document.querySelector('.temperature-field').classList.add('context-temperature-hidden');
-document.querySelector('.studio-layout > div:last-child .section-label').innerHTML = '02 / 搭配平铺预览 <span>基于实际单品 · 非人物试穿</span>';
+document.querySelector('.studio-layout > div:last-child .section-label').innerHTML = '02 / 搭配与上身预览 <span>演示模特 · AI 试穿</span>';
 document.querySelector('.try-stage').innerHTML = '<img id="look-image" hidden alt="随机模特 AI 试穿演示"><div id="look-sheet" hidden aria-label="AI 模特三视图试穿演示"></div><div id="outfit-preview"></div><div id="no-look" hidden>当前方案暂无单品图片</div><div id="view-controls" hidden></div><span class="image-caption">单品组合预览 · 非本人试穿</span>';
 const flatlayPreview = document.querySelector('#outfit-preview');
 const selectionBox = document.querySelector('.selection-box');
@@ -131,13 +131,15 @@ studioStyle.textContent=`
 #look-value,#studio .asset-line{display:block;color:#954628;font-size:12px;line-height:1.65;white-space:normal;margin:6px 0}
 #look-value{padding:9px 14px;background:#fbf0e6;border-radius:12px;margin-bottom:12px}
 #look-value:empty{display:none}
-#studio #look-options{height:auto;grid-auto-rows:auto}
+#studio #look-options{height:auto!important;grid-auto-rows:auto!important}
+#studio #look-options .look-option{height:auto; padding-block:22px;box-sizing:border-box}
+@media(max-width:760px){#studio #look-options .look-option{padding-block:17px}}
 #studio .look-option{height:auto}
 #studio .more-look-card{display:flex;flex-direction:column;cursor:pointer}
 #studio .more-look-card>strong,#studio .more-look-grid,#studio .more-look-meta{width:100%}
 #studio .more-actions{display:flex;gap:5px;margin-top:auto;padding-top:10px;width:100%}
 #studio .more-actions button{flex:1;padding:8px 0;border-radius:9px;font-size:12px;white-space:nowrap;background:#a54930;color:white;border:0}
-#studio .more-actions button+button{background:#f7e9df;color:#883f28}
+
 #studio .asset-advice{display:block;border-top:1px solid #e9d3c5;margin-top:9px;padding-top:9px}
 #studio .look-option.chosen .asset-line{color:inherit}
 `;
@@ -279,10 +281,10 @@ function renderMoreRecommendations() {
     while (grid.childElementCount < 4) { const blank = document.createElement('span'); blank.className = 'more-look-blank'; grid.append(blank); }
     const title = document.createElement('strong'); title.textContent = outfit.title || `更多穿搭方案 ${index + 1}`; const pieces = document.createElement('small'); pieces.textContent = outfit.pieces.map(piece => piece.name).join(' · ');
     const actions=document.createElement('div');actions.className='more-actions';
-    const tryButton=document.createElement('button'),details=document.createElement('button');
-    tryButton.type=details.type='button';
-    tryButton.textContent='一键试穿';details.textContent='查看构成';
-    actions.append(tryButton,details);card.append(meta,grid,title,pieces,actions);
+    const tryButton=document.createElement('button');
+    tryButton.type='button';
+    tryButton.textContent='一键试穿';
+    actions.append(tryButton);card.append(meta,grid,title,pieces,actions);
     card.onclick=event=>{
       const tryNow=tryButton.contains(event.target);
       const generateButton=document.querySelector('#generate-tryon');
@@ -429,63 +431,25 @@ document.querySelector('#ai-explain').onclick = async () => {
 
 document.querySelector('#save-look').onclick = () => { const outfit = recommendations[current]; if (!outfit) return; try { const saved = JSON.parse(localStorage.getItem('yixu-saved-looks') || '[]'); saved.push({ outfit, ...currentContext(), created_at: new Date().toISOString(), engine: 'local-rules-v1' }); localStorage.setItem('yixu-saved-looks', JSON.stringify(saved)); window.YiXu.diaryChanged(); document.querySelector('#look-status').textContent = `已收藏到当前浏览器，共 ${saved.length} 套。`; } catch { document.querySelector('#look-status').textContent = '收藏失败：浏览器存储不可用。'; } };
 
-function fileAsDataUrl(file) {
-  return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onerror = () => reject(Error('图片读取失败')); reader.onload = () => resolve(reader.result); reader.readAsDataURL(file); });
-}
-async function imagePathAsDataUrl(imagePath) {
-  if (imagePath.startsWith('data:image/')) return imagePath;
-  const response = await fetch(assetUrl(imagePath));
-  if (!response.ok) throw Error('衣物图片读取失败');
-  return fileAsDataUrl(await response.blob());
-}
-async function outfitReferenceAsDataUrl(outfit) {
-  const references = await Promise.all(outfit.pieces
-    .map(piece => {
-      const item = window.YiXu.getItems().find(candidate => candidate.id === piece.id);
-      const category = canonicalCategory(item?.category || piece.category);
-      return item?.image_path || fallbackGarmentImages[category] || null;
-    })
-    .filter(Boolean)
-    .slice(0, 4)
-    .map(async imagePath => createImageBitmap(await (await fetch(assetUrl(imagePath))).blob())));
-  if (!references.length) throw Error('当前搭配缺少可用衣物图片');
-  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = 1024;
-  const context = canvas.getContext('2d'); context.fillStyle = '#f6f4f0'; context.fillRect(0, 0, canvas.width, canvas.height);
-  const cells = [[28, 28], [526, 28], [28, 526], [526, 526]];
-  references.forEach((bitmap, index) => {
-    const [x, y] = cells[index]; const scale = Math.min(440 / bitmap.width, 440 / bitmap.height); const width = bitmap.width * scale; const height = bitmap.height * scale;
-    context.fillStyle = '#ffffff'; context.fillRect(x, y, 470, 470); context.drawImage(bitmap, x + (470 - width) / 2, y + (470 - height) / 2, width, height); bitmap.close();
-  });
-  return canvas.toDataURL('image/png');
-}
 function canonicalCategory(category) {
   return ({ '上衣': 'top', '下装': 'bottom', '外套': 'outerwear', '连衣裙': 'dress', top: 'top', bottom: 'bottom', outerwear: 'outerwear', outer: 'outerwear', dress: 'dress' })[category] || category;
 }
-function mainTryOnPiece(outfit) {
-  const ranked = ['dress', 'outerwear', 'outer', 'top', 'bottom'];
-  return ranked.map(category => outfit.pieces.find(piece => canonicalCategory(piece.category) === canonicalCategory(category))).find(Boolean) || null;
-}
-const fallbackGarmentImages = { top: '/assets/demo/demo-top-shirt.png', outerwear: '/assets/demo/demo-outer.png', outer: '/assets/demo/demo-outer.png', dress: '/assets/demo/demo-dress-floral.png', bottom: '/assets/demo/demo-bottom-black.png' };
-async function requestTryOn(force = false) {
-  const button = document.querySelector('#generate-tryon');
-  const setStatus = message => { document.querySelector('.tryon-quick-status').textContent = message; };
-  const personFile = null; const outfit = recommendations[current];
-  if (!outfit) { setStatus('请先生成一套完整搭配。'); return; }
-  const piece = mainTryOnPiece(outfit); const item = piece && window.YiXu.getItems().find(candidate => candidate.id === piece.id);
-  const canonicalPieceCategory = canonicalCategory(item?.category || piece?.category);
-  const garmentPath = item?.image_path || fallbackGarmentImages[canonicalPieceCategory];
-  if (!garmentPath) { setStatus('当前搭配没有可用于试穿的上装、外套、下装或连衣裙。'); return; }
-  const usesFallbackGarment = !item?.image_path;
-  button.disabled = true; button.textContent = 'Qwen-Image 正在生成…'; setStatus(`${force ? '正在重新生成' : '正在生成'}「${item.name}」上身效果，通常需要几十秒…`);
-  try {
-    const personImage = personFile ? await fileAsDataUrl(personFile) : await imagePathAsDataUrl('/assets/demo/look-001.png');
-    const garmentImage = await outfitReferenceAsDataUrl(outfit);
-    const garmentNames = outfit.pieces.map(currentPiece => currentPiece.name).join('、');
-    const avatarProfile = window.YiXu.getAvatarProfile?.();
-    const response = await fetch('/api/try-on', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ personImage, garmentImage, category: canonicalPieceCategory, garmentName: garmentNames, fullOutfit: true, force, avatarProfile, hasUploadedPerson: Boolean(personFile) }) });
+async function requestTryOn() {
+  const button=document.querySelector('#generate-tryon');
+  const setStatus=message=>{document.querySelector('.tryon-quick-status').textContent=message};
+  const outfit=recommendations[current];
+  if(!outfit||button.disabled)return;
+  const signature=outfitSignature(outfit);
+  if(savedTryOnImages()[signature]||exactTryOnSheets.has(signature)){
+    renderRecommendations();setStatus('已展示本套试穿效果');return;
+  }
+  button.disabled=true;button.textContent='正在试穿…';
+  setStatus('正在生成上身效果，通常需要几十秒。');
+  try{
+    const response=await fetch('/api/try-on',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids:outfit.pieces.map(p=>p.id)})});
     const result = await response.json();
     if (!response.ok) throw Error(result.error || '试穿请求失败');
-    if (result.mode === 'not-configured') throw Error(result.error);
+    if(!result.imageUrl)throw Error('未收到试穿图片');
     saveTryOnImage(outfit, result.imageUrl);
     if(recommendations[current]!==outfit){setStatus('所选方案试穿图已生成。');return;}
     const image = document.querySelector('#look-image'); const preview = document.querySelector('#outfit-preview'); const sheet = document.querySelector('#look-sheet');
@@ -493,13 +457,13 @@ async function requestTryOn(force = false) {
     document.querySelector('#view-controls').hidden = true;
     document.querySelector('.image-caption').textContent = '已生成 AI 上身效果';
 
-    setStatus(usesFallbackGarment ? '当前衣物没有原图，使用了同类别演示衣物图。' : '');
-  } catch (error) { setStatus(`生成失败：${error.message || '请检查本地服务和百炼配置'}`); }
+    setStatus('');
+  } catch (error) { setStatus(`生成失败：${error.message || '请稍后重试'}`); }
   finally { button.disabled = false; button.textContent = '用 Qwen-Image 生成上身效果'; }
 }
-document.querySelector('#generate-tryon').onclick = () => requestTryOn(false);
+document.querySelector('#generate-tryon').onclick = () => requestTryOn();
 generate();
 refreshWeatherAndGenerate();
 window.setInterval(() => { if (document.visibilityState === 'visible') refreshWeatherAndGenerate(); }, 15 * 60 * 1000);
 
-tryOnAction.hidden=true;document.querySelector('#ai-explain').hidden=true;
+document.querySelector('#ai-explain').hidden=true;
