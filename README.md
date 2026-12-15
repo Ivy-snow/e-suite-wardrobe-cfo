@@ -1,19 +1,60 @@
-# 衣序 · E-Suite Studio
+## 衣序 · E-Suite Studio
 
-**今天穿什么？这件衣服还值得买吗？** 衣序从自己的衣柜出发，用穿搭记录和使用成本帮助用户做选择。
+**天气感知 AI 穿搭 · 衣橱 CFO 与资产管理系统**  - 把个人衣橱当成一笔可折旧、可回本、可优化的资产组合来管理。
 
-[免登录体验](http://182.92.126.39:4173/) · 建议使用桌面浏览器。每个浏览器独立保存修改，同一浏览器配置下的标签页共享数据。请勿在公开 HTTP 演示中填写隐私信息。
+E-Suite Studio 结合城市天气、出行场合、体型合身与多模态 AI，提供每日穿搭决策；同时用工程经济学动态折旧模型生成衣橱 CFO 报告，追踪日均成本、单次成本 CPW、回本曲线、生命周期、闲置资产与转售回血闭环。
 
-![搭配与试穿](docs/02-look.jpg)
+<img width="2922" height="1562" alt="image" src="https://github.com/user-attachments/assets/ca6ab156-f160-476d-9be7-e3f85047bd27" />
 
-## 三分钟体验
+## 核心功能
 
-1. 选择场合，比较推荐方案中单品的组合与成本。进入我的衣柜，搜索羽绒服，尝试一衣多穿。
-2. 打开穿搭日历，修改历史记录。推荐、收藏不会自动计入穿着次数。
-3. 在衣橱 CFO · 资产报告中查看构成、穿着效率与搭配决策。点击四象限查看明细，找到孤岛单品，尝试焕新搭配或生成转卖文案。
+**1. 天气感知 AI 智能穿搭**
 
-![衣橱报告](docs/07-cfo.jpg)
-![穿着效率](docs/08-efficiency.jpg)
+城市实时天气、体感温度与未来 24 小时预报;
+场景模式：日常 / 通勤 / 约会 / 出游 / 晚宴;
+六维透明加权评分：天气 25 · 场合 20 · 配色 20 · 风格 20 · 层次 10 · 合身 5;
+体型快照合身过滤，自动排除不合身、清洗中与已停用单品;
+Qwen3-VL 衣物识别 + Qwen-Image 平铺整理与上身试穿 + Qwen-Plus 决策解读（公开演示版）
+“一衣多穿”五场景搭配方案
+
+**AI每日穿搭界面截图**
+
+<img width="2956" height="1566" alt="image" src="https://github.com/user-attachments/assets/98ea1ffc-43f4-450e-96db-8f132a24c0ae" />
+
+**2. 衣橱 CFO 与资产管理**
+
+按品类动态折旧模型（1–5 年寿命）;
+日均衣橱成本、平均单次成本 CPW、环比趋势;
+平方根刻度回本曲线与近期/长期目标;
+四象限资产诊断：闲置刺客 / 重金战袍 / 凑数款 / 衣橱主力;
+生命周期分期：初遇期 / 陪伴期 / 充分利用期 / 高效利用期;
+月度穿着热力图与按城市气候过滤的当季利用率;
+供需缺口诊断、智能补购推荐、孤岛单品识别;
+资产变现 / 转卖文案与决策闭环
+
+**衣橱 CFO 报告界面截图**
+
+<img width="2938" height="1562" alt="image" src="https://github.com/user-attachments/assets/a858bf6e-b663-4a9c-bb7a-4bd18c49ac1a" />
+
+<img width="2464" height="1348" alt="image" src="https://github.com/user-attachments/assets/320f6a08-ad98-45ff-b105-5fc51f82710d" />
+
+<img width="2512" height="1472" alt="image" src="https://github.com/user-attachments/assets/e37cad7e-6025-4c56-81f1-f10e9f7a7238" />
+
+
+**3. 我的衣柜与穿搭日历**
+
+体型快照、合身判定与不合身隔离;
+AI 自动平铺与多标签画像;
+每日穿搭打卡，自动反哺单品 CPW 与衣橱报告;
+
+**穿搭日历界面截图**
+
+<img width="2900" height="1298" alt="image" src="https://github.com/user-attachments/assets/6db15f37-e7de-42e4-a72c-59a219051881" />
+
+
+**我的衣柜界面截图**
+
+<img width="2928" height="1548" alt="image" src="https://github.com/user-attachments/assets/5254cc0d-36be-4169-9e70-f403e891bc5a" />
 
 ## 数据与边界
 
