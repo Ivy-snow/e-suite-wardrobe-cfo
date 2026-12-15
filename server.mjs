@@ -1,3 +1,4 @@
+import {trialAI} from './ai.mjs';
 import {tryOn} from './try-on.mjs';
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -123,6 +124,7 @@ http.createServer(async(req,res)=>{
     }
   }
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname.startsWith('/api/ai/'))return trialAI(req,res,url.pathname.slice(8));
   if(url.pathname==='/api/try-on'||url.pathname.startsWith('/try-on/'))return tryOn(req,res,url.pathname);
   if(!['GET','HEAD'].includes(req.method))return sendJson(res,405,{error:'演示账号仅支持本机操作'});
   if(url.pathname==='/api/weather')return sendJson(res,200,await lookupWeather(url.searchParams.get('city')));

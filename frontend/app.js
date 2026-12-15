@@ -170,37 +170,44 @@ const aiTagStatus = document.createElement('p'); aiTagStatus.id = 'ai-tag-status
 $('#item-form footer').before(aiTagButton, aiTagStatus);
 const removeItemButton = document.createElement('button'); removeItemButton.type = 'button'; removeItemButton.id = 'remove-item'; removeItemButton.textContent = '移除衣物'; removeItemButton.hidden = true; $('#item-form footer').prepend(removeItemButton);
 function imageAsDataUrl(source) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onerror = reject; reader.onload = () => resolve(reader.result); if (source instanceof Blob) reader.readAsDataURL(source); else fetch(source.startsWith('data:') ? source : `/${source}`).then(response => response.ok ? response.blob() : Promise.reject(Error('衣物图片读取失败'))).then(blob => reader.readAsDataURL(blob)).catch(reject); }); }
+let editorVersion=0;
 const flatlayTools = document.createElement('section'); flatlayTools.className = 'flatlay-tools'; flatlayTools.innerHTML = '<div class="flatlay-preview"><span>上传单件衣物照或上身照后，可生成统一平铺图</span></div><div><button type="button" id="generate-flatlay">✦ AI 平铺整理</button><p id="flatlay-status">可选：仅在需要从人物照片提取衣物时调用 Qwen-Image。</p></div>';
 $('#item-form').elements.photo.closest('label').after(flatlayTools);
+const privacy=document.createElement('small');
+privacy.textContent='点击 AI 功能将把图片发送至云端处理。公开演示使用 HTTP，请勿上传人脸或隐私照片。';
+flatlayTools.after(privacy);
 const flatlayPreview = flatlayTools.querySelector('.flatlay-preview'); const flatlayStatus = flatlayTools.querySelector('#flatlay-status'); const flatlayButton = flatlayTools.querySelector('#generate-flatlay');
 function previewFlatlay(source, caption) { flatlayPreview.innerHTML = `<img src="${source}" alt="衣物平铺预览"><span>${caption}</span>`; }
-$('#item-form').elements.photo.onchange = async event => { const file = event.target.files[0]; pendingFlatlayImage = null; if (!file) return; if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { flatlayStatus.textContent = '请选择 JPEG、PNG 或 WebP 图片。'; return; } previewFlatlay(await imageAsDataUrl(file), '原图预览 · 可继续 AI 平铺整理'); flatlayStatus.textContent = '原图已选择；可以直接保存，也可以点击 AI 平铺整理。'; };
+$('#item-form').elements.photo.onchange = async event => { const file = event.target.files[0]; editorVersion++; pendingAiTags=null; pendingFlatlayImage = null; if (!file) return; if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { flatlayStatus.textContent = '请选择 JPEG、PNG 或 WebP 图片。'; return; } previewFlatlay(await imageAsDataUrl(file), '原图预览 · 可继续 AI 平铺整理'); flatlayStatus.textContent = '原图已选择；可以直接保存，也可以点击 AI 平铺整理。'; };
 flatlayButton.onclick = async () => {
   const file = $('#item-form').elements.photo.files[0]; if (!file) { flatlayStatus.textContent = '请先上传一张人物上身照或单件衣物照片。'; return; }
+  const version=editorVersion;
+  if(file.size>5*1024*1024){flatlayStatus.textContent='请选择 5 MB 以内的图片。';return;}
   flatlayButton.disabled = true; flatlayButton.textContent = '正在生成平铺图…'; flatlayStatus.textContent = '正在移除人物与背景、整理单件衣物；通常需要几十秒…';
-  try { const response = await fetch('/api/ai/garment-flatlay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: await imageAsDataUrl(file) }) }); const result = await response.json(); if (!response.ok || result.mode === 'not-configured') throw Error(result.error || 'AI 平铺整理失败'); pendingFlatlayImage = result.imageUrl; previewFlatlay(result.imageUrl, result.mode === 'cache' ? '已读取平铺图缓存' : 'AI 平铺图 · 保存后进入衣柜'); flatlayStatus.textContent = '平铺图已生成。你可以继续手动填写标签，再保存衣物。'; }
-  catch (error) { flatlayStatus.textContent = `生成失败：${error.message || '请稍后重试'}`; }
+  try { const response = await fetch('/api/ai/garment-flatlay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: await imageAsDataUrl(file) }) }); const result = await response.json(); if(version!==editorVersion)return; if (!response.ok || result.mode === 'not-configured') throw Error(result.error || 'AI 平铺整理失败'); pendingFlatlayImage = result.imageUrl; previewFlatlay(result.imageUrl, result.mode === 'cache' ? '已读取平铺图缓存' : 'AI 平铺图 · 保存后进入衣柜'); flatlayStatus.textContent = '平铺图已生成。可继续用 AI 识别标签，确认后保存。'; }
+  catch (error) { if(version!==editorVersion)return; flatlayStatus.textContent = `生成失败：${error.message || '请稍后重试'}`; }
   finally { flatlayButton.disabled = false; flatlayButton.textContent = '✦ AI 平铺整理'; }
 };
 aiTagButton.onclick = async () => {
-  const form = $('#item-form'); const file = form.elements.photo.files[0]; const source = file || editingItem?.image_path;
+  const form = $('#item-form'); const file = form.elements.photo.files[0]; const source = pendingFlatlayImage || file || editingItem?.image_path;
   if (!source) { aiTagStatus.textContent = '请先选择一张衣物图片，再进行 AI 识别。'; return; }
+  const version=editorVersion;
   aiTagButton.disabled = true; aiTagButton.textContent = 'AI 正在识别…'; aiTagStatus.textContent = '正在识别类别、颜色、风格和天气属性…';
   try {
     const response = await fetch('/api/ai/garment-tags', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: await imageAsDataUrl(source) }) });
-    const result = await response.json(); if (!response.ok || result.mode === 'not-configured') throw Error(result.error || 'AI 识别失败');
+    const result = await response.json(); if(version!==editorVersion)return; if (!response.ok || result.mode === 'not-configured') throw Error(result.error || 'AI 识别失败');
     const tags = result.tags; pendingAiTags = tags; if (!form.elements.name.value.trim() && tags.name) form.elements.name.value = tags.name;
-    form.elements.category.value = tags.category || form.elements.category.value;
+    form.elements.category.value = tags.category || form.elements.category.value; form.elements.category.onchange?.();
     if (Number.isFinite(Number(tags.weather?.min_temp))) form.elements.min_temp.value = String(tags.weather.min_temp);
     if (Number.isFinite(Number(tags.weather?.max_temp))) form.elements.max_temp.value = String(tags.weather.max_temp);
     if (typeof tags.weather?.rain_ready === 'boolean') form.elements.rain_ready.value = String(tags.weather.rain_ready);
     for (const key of ['windproof', 'breathable', 'sun_protection']) form.elements[key].checked = Boolean(tags.weather?.[key]);
     aiTagStatus.textContent = `已识别：${tags.colors?.join(' / ') || '颜色待确认'} · ${tags.material || '材质待确认'} · ${(tags.styles || []).join(' / ') || '风格待确认'}。`;
-  } catch (error) { aiTagStatus.textContent = error.message || 'AI 识别失败'; }
+  } catch (error) { if(version!==editorVersion)return; aiTagStatus.textContent = error.message || 'AI 识别失败'; }
   finally { aiTagButton.disabled = false; aiTagButton.textContent = '✦ AI 识别衣物标签'; }
 };
 function edit(item = {}) {
-  editingItem = item.id ? item : null; pendingAiTags = item.ai_tags || null; pendingFlatlayImage = null;
+  editorVersion++; editingItem = item.id ? item : null; pendingAiTags = item.ai_tags || null; pendingFlatlayImage = null;
   const form = $('#item-form'); form.reset(); form.elements.price.value = item.price ?? '';
   const clock=new Date();
   form.elements.purchase_date.max=new Date(clock.getTime()-clock.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -277,6 +284,7 @@ $('#profile-form').onsubmit = async event => {
 $('#item-form').onsubmit = async event => {
   event.preventDefault();
   try {
+    if(flatlayButton.disabled||aiTagButton.disabled)throw Error('请等待 AI 处理完成再保存。');
     const form = event.target, old = items.find(x => x.id === form.elements.id.value);
     const item = { ...old, id: old?.id || createClientId(), is_demo: old?.is_demo ?? false };
     for (const key of ['name', 'category', 'availability']) item[key] = form.elements[key].value.trim();
@@ -336,7 +344,6 @@ async function loadFullDemo() {
 window.YiXu = { labels, evaluation, displayImageUrl, edit, getItems: () => items, getSnapshot: () => activeSnapshot(), getProfile: () => profile, getAvatarProfile: () => avatarProfile(), loadFullDemo };
 const {updateCloset}=await import('./closet-tools.js');
 render();
-$('#message').textContent='演示账号 · 仅保存在当前浏览器，请勿录入真实隐私信息。付费生成与云端同步已关闭。';
+$('#message').textContent='演示账号 · 仅保存在当前浏览器，请勿录入真实隐私信息。使用 AI 时会将相关素材发送至云端处理。';
 await import('./studio.js');
-
-aiTagButton.hidden=true;flatlayTools.hidden=true;
+window.dispatchEvent(new Event('studio-ready'));
